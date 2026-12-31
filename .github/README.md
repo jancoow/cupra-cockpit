@@ -28,7 +28,7 @@ Cupra Cockpit runs as its own app next to everything your car already has. **The
 ## Features
 
 ### Driving
-- Speed, engine speed, pedals and G-force, and the gear if your car sends it
+- Speed, gear, engine speed, pedals and G-force
 - Live electric power in kW, as the car reports it: blue when you use it, green when you recover it
 - Climate, seat heating, recirculation, driving profile and E-mode or hybrid, each with one tap
 - Power used by the heating and air conditioning
@@ -36,7 +36,7 @@ Cupra Cockpit runs as its own app next to everything your car already has. **The
 ### Side views
 Swipe the left or right side for another subject. The page remembers your choice.
 
-- **Driving:** speed, range, G-force
+- **Driving:** speed, gear, range, G-force
 - **Battery:** charge, electric range, energy, 12 V, charging
 - **Engine:** oil, coolant and gearbox temperature, range on petrol, tank
 - **Trip:** distance, time, consumption, cost
