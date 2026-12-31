@@ -7,7 +7,7 @@ import java.util.*;
 
 /**
  * One TSV per trip, at most one row per second, written in batches to limit flash wear. A trip starts when the car
- * moves and ends after a long stop. The summary is rewritten with every batch, so a sudden power-off loses at most one batch.
+ * moves and ends after a long stop. A shorter stop belongs to the trip, also when the car was switched off meanwhile. The summary is rewritten with every batch, so a sudden power-off loses at most one batch.
  */
 final class TripLog {
     static final long STOP_MS=10L*60000,FLUSH_MS=30000,MIN_FREE=200L<<20,TOTAL_CAP=100L<<20;
@@ -31,7 +31,8 @@ final class TripLog {
         boolean moving=sample.speedKmh>=MOVING_KMH;
         if(math==null) {
             if(!moving||failed)return;
-            math=new TripMath();board=new BoardMeter();from=to="";started=sample.at;lastFlush=sample.at;name="trip-"+wallMs;pending.append(HEADER);
+            if(!resume(sample.at,wallMs)){math=new TripMath();board=new BoardMeter();from=to="";started=sample.at;name="trip-"+wallMs;pending.append(HEADER);}
+            lastFlush=sample.at;
         }
         if(moving)lastMoving=sample.at;
         math.add(sample);board.add(memories,math.speedMs>0?math.distanceKm:Double.NaN,sample.at);
@@ -42,6 +43,26 @@ final class TripLog {
         TripFeed.publish(math,sample,board);TripFeed.towns(from,to);
         if(sample.at-lastMoving>=STOP_MS)finish();
         else if(sample.at-lastFlush>=FLUSH_MS){flush(false);lastFlush=sample.at;}
+    }
+    /** Goes on with the last trip when that ended less than STOP_MS ago by the clock and was cut off, not completed. */
+    private boolean resume(long at,long wallMs) {
+        try {
+            long last=Long.MIN_VALUE;
+            try(DirectoryStream<Path> files=Files.newDirectoryStream(dir,"trip-*.properties")) {
+                for(Path file:files){String id=file.getFileName().toString();try{last=Math.max(last,Long.parseLong(id.substring(5,id.length()-11)));}catch(NumberFormatException other){}}
+            }
+            if(last==Long.MIN_VALUE)return false;
+            Path rows=dir.resolve("trip-"+last+".tsv");Properties p=new Properties();
+            try(java.io.Reader in=Files.newBufferedReader(dir.resolve("trip-"+last+".properties"),StandardCharsets.UTF_8)){p.load(in);}
+            long stopped=wallMs-last-Long.parseLong(p.getProperty("elapsed_ms","-1"));String[] saved=p.getProperty("resume","").split(",");
+            if(!"false".equals(p.getProperty("complete"))||stopped<0||stopped>=STOP_MS||saved.length!=15)return false;
+            try(java.io.BufferedReader in=Files.newBufferedReader(rows,StandardCharsets.UTF_8)){if(!HEADER.trim().equals(String.valueOf(in.readLine()).trim()))return false;}
+            double[] v=new double[saved.length];for(int i=0;i<v.length;i++)v[i]=Double.parseDouble(saved[i]);
+            // The power can go in the middle of a row.
+            try(java.nio.channels.SeekableByteChannel end=Files.newByteChannel(rows)){java.nio.ByteBuffer one=java.nio.ByteBuffer.allocate(1);end.position(end.size()-1);end.read(one);if(one.get(0)!='\n')pending.append('\n');}
+            math=TripMath.of(v);board=BoardMeter.after(v[13],v[14]);from=p.getProperty("from","").trim();to=p.getProperty("to","").trim();
+            started=at-(wallMs-last);name="trip-"+last;return true;
+        }catch(IOException|RuntimeException none){pending.setLength(0);return false;}
     }
     void finish(){if(math==null)return;flush(true);math=null;TripFeed.publish(null,null,null);TripFeed.towns("","");name=null;pending.setLength(0);}
 
@@ -66,8 +87,10 @@ final class TripLog {
             +"\nfuel_l="+(!m.live(m.fuelMs)&&!Double.isNaN(petrol)?number(Math.max(0,petrol)):measured(m.fuelLitres,m.fuelMs))+"\nelectric_km="+measured(m.electricKm,m.driveMs)+"\npetrol_km="+measured(m.petrolKm,m.driveMs)
             +"\nsource="+(counted?"board_computer":"live")
             +"\npeak_kw="+number(m.peakKw)+"\npeak_recovery_kw="+number(m.peakRecoveryKw)
-            +"\ncoverage_speed="+number(m.coverage(m.speedMs))+"\ncoverage_power="+number(m.coverage(m.powerMs))+"\ncoverage_fuel="+number(m.coverage(m.fuelMs))+"\nfrom="+from+"\nto="+to+"\n";
+            +"\ncoverage_speed="+number(m.coverage(m.speedMs))+"\ncoverage_power="+number(m.coverage(m.powerMs))+"\ncoverage_fuel="+number(m.coverage(m.fuelMs))+"\nfrom="+from+"\nto="+to+"\nresume="+saved()+"\n";
     }
+    /** Unrounded, for resume. */
+    private String saved(){StringBuilder text=new StringBuilder();for(double v:math.totals())text.append(v).append(',');return text.append(board.kwh()).append(',').append(board.litres()).toString();}
     private static String measured(double value,long ms){return ms==0?"":number(value);}
     static String number(double value){return Double.isNaN(value)||Double.isInfinite(value)?"":String.format(Locale.ROOT,"%.4f",value);}
 

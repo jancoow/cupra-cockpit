@@ -5,6 +5,7 @@ import de.vw.mib.appadapter.seat_climate.lib.rsi.services.carglobal.element.Rest
 import de.vw.mib.appadapter.seat_climate.lib.rsi.services.hvac.accessor.RsiHvac;
 import de.vw.mib.appadapter.seat_climate.lib.rsi.services.hvac.element.Seats;
 import de.vw.mib.appadapter.seat_climate.lib.rsi.services.hvac.element.SwitchControls;
+import de.vw.mib.appadapter.seat_climate.lib.rsi.services.hvac.element.SwitchIndications;
 import de.vw.mib.appadapter.seat_climate.lib.rsi.services.hvac.element.ValueControls;
 import de.vw.mib.appadapter.seat_climate.lib.rsi.services.hvac.element.Zones;
 import de.vw.mib.asl.internal.sound.utils.ServiceHelper;
@@ -34,13 +35,13 @@ import java.util.function.LongSupplier;
  * file CLIMATE_READ_ONLY does not exist. Everything shown is the car's own readback; ids and ranges come from the car at run time.
  */
 final class ClimateControl {
-    static final int LEFT_TEMPERATURE=0,RIGHT_TEMPERATURE=1,LEFT_SEAT=2,RIGHT_SEAT=3,AC=4,AUTO=5,POWER=6,RECIRCULATION=7,SLOTS=8;
-    static final int SIDE_LEFT=1,SIDE_RIGHT=2;
+    static final int LEFT_TEMPERATURE=0,RIGHT_TEMPERATURE=1,LEFT_SEAT=2,RIGHT_SEAT=3,AC=4,AUTO=5,POWER=6,RECIRCULATION=7,LEFT_AIR=8,RIGHT_AIR=9,ROW_AIR=10,SLOTS=11;
+    static final int SIDE_LEFT=1,SIDE_RIGHT=2,HEATING=1,COOLING=2;
     static final long PENDING_MS=3000,PERMISSION_MS=5000,DISCOVERY_MS=10000,LOG_AFTER_MS=4000,LOG_MAX_BYTES=64*1024;
     static final String BLOCK="CLIMATE_READ_ONLY",LOG="observations-climate.tsv";
     private static final int MAX_LEVELS=9;
     private static final double EPS=1e-6;
-    private static final String[] NAMES={"left temperature","right temperature","left seat heating","right seat heating","ac","auto","climate on or off","recirculation"};
+    private static final String[] NAMES={"left temperature","right temperature","left seat heating","right seat heating","ac","auto","climate on or off","recirculation","left air","right air","air of the row"};
 
     /** The only access to the car. Calls arrive on the worker; callbacks may arrive on any thread. */
     interface Car {
@@ -80,7 +81,13 @@ final class ClimateControl {
     static final class State {
         static final State EMPTY=new State(Control.NONE,Control.NONE,Control.NONE,Control.NONE,Control.NONE,Control.NONE,Control.NONE,Control.NONE,false);
         final Control driverTemperature,passengerTemperature,driverSeat,passengerSeat,ac,auto,power,recirculation;final boolean writable;
+        /** What the car does with the air of each side: HEATING, COOLING or 0 for anything else. */
+        final int driverAir,passengerAir;
         State(Control driverTemperature,Control passengerTemperature,Control driverSeat,Control passengerSeat,Control ac,Control auto,Control power,Control recirculation,boolean writable) {
+            this(driverTemperature,passengerTemperature,driverSeat,passengerSeat,ac,auto,power,recirculation,writable,0,0);
+        }
+        State(Control driverTemperature,Control passengerTemperature,Control driverSeat,Control passengerSeat,Control ac,Control auto,Control power,Control recirculation,boolean writable,int driverAir,int passengerAir) {
+            this.driverAir=driverAir;this.passengerAir=passengerAir;
             this.driverTemperature=driverTemperature;this.passengerTemperature=passengerTemperature;this.driverSeat=driverSeat;
             this.passengerSeat=passengerSeat;this.ac=ac;this.auto=auto;this.power=power;this.recirculation=recirculation;this.writable=writable;
         }
@@ -265,11 +272,20 @@ final class ClimateControl {
         return Double.isNaN(r.value)||Double.isInfinite(r.value)?new Control("--","",Double.NaN,0,0,available,pending)
             :new Control(String.format(Locale.ROOT,"%.1f",r.value),unit(r.unit),r.value,0,0,available,pending);
     }
+    /** Heating or cooling as the car reports it for this side, or else for the whole row; 0 when it does neither or does not say. */
+    private int air(int slot) {
+        for(int i:new int[]{slot,ROW_AIR}) {
+            Slot own=i<0?null:session.slots[i];if(own==null||own.ambiguous||own.reading==null||own.reading.restriction!=null)continue;
+            if("heating".equals(own.reading.state))return HEATING;if("cooling".equals(own.reading.state))return COOLING;
+            if(!"unknown".equals(own.reading.state))return 0;
+        }
+        return 0;
+    }
     State state() {
         synchronized(lock) {
             if(session==null)return new State(Control.NONE,Control.NONE,Control.NONE,Control.NONE,Control.NONE,Control.NONE,Control.NONE,Control.NONE,writable);
             return new State(view(slot(true,LEFT_TEMPERATURE,RIGHT_TEMPERATURE)),view(slot(false,LEFT_TEMPERATURE,RIGHT_TEMPERATURE)),
-                view(slot(true,LEFT_SEAT,RIGHT_SEAT)),view(slot(false,LEFT_SEAT,RIGHT_SEAT)),view(AC),view(AUTO),view(POWER),view(RECIRCULATION),writable);
+                view(slot(true,LEFT_SEAT,RIGHT_SEAT)),view(slot(false,LEFT_SEAT,RIGHT_SEAT)),view(AC),view(AUTO),view(POWER),view(RECIRCULATION),writable,air(slot(true,LEFT_AIR,RIGHT_AIR)),air(slot(false,LEFT_AIR,RIGHT_AIR)));
         }
     }
 
@@ -355,6 +371,7 @@ final class ClimateControl {
                 String location=zone.getLocation();
                 if("fullRow".equals(location))zone.getAutoMode().ifPresent(auto->next.found(AUTO,auto.getId()));
                 boolean left="leftSide".equals(location);
+                if("fullRow".equals(location)||left||"rightSide".equals(location))zone.getClimatisationState().ifPresent(air->next.found(left?LEFT_AIR:"fullRow".equals(location)?ROW_AIR:RIGHT_AIR,air.getId()));
                 if(!left&&!"rightSide".equals(location))return;
                 zone.getTemperature().ifPresent(value->next.found(left?LEFT_TEMPERATURE:RIGHT_TEMPERATURE,value.getId()));
                 zone.getSeatClimatisationSetup().ifPresent(seat->seat(next,seat.getId(),left?LEFT_SEAT:RIGHT_SEAT));
@@ -369,7 +386,11 @@ final class ClimateControl {
         public void subscribe(final int slot,final String id) {
             final Listener next;synchronized(subscriptions){next=listener;}
             if(next==null)return;
-            if(slot>=AC)keep(next,hvac.subscribeToSwitchControls(id).thenAccept((SwitchControls c)->{
+            if(slot>=LEFT_AIR)keep(next,hvac.subscribeToSwitchIndications(id).thenAccept((SwitchIndications c)->{
+                if(c==null)next.lost(slot,id);
+                else next.readback(slot,id,new Reading(Double.NaN,Double.NaN,Double.NaN,Double.NaN,c.getSwitchValue(),null,restriction(c)));
+            }).onError(error->next.lost(slot,id)));
+            else if(slot>=AC)keep(next,hvac.subscribeToSwitchControls(id).thenAccept((SwitchControls c)->{
                 if(c==null)next.lost(slot,id);
                 else next.readback(slot,id,new Reading(Double.NaN,Double.NaN,Double.NaN,Double.NaN,c.getSwitchValue().orElse(null),null,restriction(c)));
             }).onError(error->next.lost(slot,id)));

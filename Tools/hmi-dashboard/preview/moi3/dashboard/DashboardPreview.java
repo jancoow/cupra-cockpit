@@ -19,6 +19,9 @@ final class DashboardPreview {
         Map<String,Double> braking=new HashMap<String,Double>(car);braking.put("throttle.pct",0d);braking.put("brake.bar",24d);braking.put("trip.electric.kw",-9d);braking.put("rpm",0d);braking.put("flow.engine",0d);
         Preview.save(new DashboardPage(climate(false),modes(3,-1)),new Readings(braking,"17:09"),font,new File(out,"race-brake.png"));
         java.util.Map<String,Double> plug=new java.util.HashMap<String,Double>();plug.put("soc.pct",54d);plug.put("range.electric.km",27d);plug.put("charge.kw",3.4);plug.put("charge.minutes",125d);plug.put("speed.kmh",0d);plug.put("volt.12",14.6);Preview.save(new DashboardPage(climate(false),modes(3,-1)),new Readings(plug,"17:09"),font,new File(out,"race-charging.png"));
+        Map<String,Double> alone=new HashMap<String,Double>(car);alone.put("belt.passenger",0d);
+        Preview.save(new DashboardPage(air(true),modes(3,-1)),new Readings(alone,"17:09"),font,new File(out,"air-on.png"));
+        Preview.save(new DashboardPage(air(false),modes(3,-1)),new Readings(alone,"17:09"),font,new File(out,"air-off.png"));
         DashboardPage map=new DashboardPage(climate(false),modes(3,-1));map.tap(1100,600);Thread.sleep(2600);
         Preview.save(map,readings(111,4,-39,62,6.4,98,2450),font,new File(out,"race-map.png"));
         Preview.save(map,new Readings(car,"17:09"),font,new File(out,"race-map-car.png"));
@@ -67,6 +70,11 @@ final class DashboardPreview {
         return new ClimateControl.State(new ClimateControl.Control(waiting?"LO":"21.5",waiting?"":"°C",21.5,0,0,true,waiting),new ClimateControl.Control("20.0","°C",20,0,0,true,false),
             new ClimateControl.Control("Level 2","",2,2,3,true,false),new ClimateControl.Control("Off","",0,0,3,!waiting,false),
             new ClimateControl.Control("On","",1,0,0,true,false),new ClimateControl.Control("Off","",0,0,0,true,false),new ClimateControl.Control("On","",1,0,0,true,false),new ClimateControl.Control("On","",1,0,0,true,false),true);
+    }
+    /** Heating on the left and cooling on the right, or the climate off. */
+    static ClimateControl.State air(boolean on){
+        ClimateControl.State s=climate(false);ClimateControl.Control none=new ClimateControl.Control("Off","",0,0,0,true,false);
+        return new ClimateControl.State(s.driverTemperature,s.passengerTemperature,on?s.driverSeat:s.passengerSeat,s.passengerSeat,on?s.ac:none,on?s.auto:none,on?s.power:none,on?s.recirculation:none,true,on?ClimateControl.HEATING:0,on?ClimateControl.COOLING:0);
     }
     static Readings readings(double speed,double gear,double kw,double soc,double kwh,double oil,double rpm){
         Map<String,Double> v=new HashMap<String,Double>();

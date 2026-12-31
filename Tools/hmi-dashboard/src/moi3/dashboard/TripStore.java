@@ -47,13 +47,13 @@ final class TripStore {
             for(int i=0;i<points.size();i++){Point p=points.get(first?i:points.size()-1-i);if(p.located())return p;}
             return null;
         }
-        /** Both towns in one line, one town for a round trip, empty when neither is known. */
+        /** Both towns in one line, one town for a round trip or when the other is unknown, empty when neither is known. */
         String route(){return TripStore.route(from,to);}
     }
 
     private static final double SHORTEST_KM=1,SAME_PLACE_KM=1;
     private static final String ARROW=" \u2192 ";
-    static String route(String from,String to){return from.isEmpty()&&to.isEmpty()?"":from.equals(to)?from:(from.isEmpty()?"?":from)+ARROW+(to.isEmpty()?"?":to);}
+    static String route(String from,String to){return from.isEmpty()&&to.isEmpty()?"":from.equals(to)?from:from.isEmpty()?T.f("To {0}",to):to.isEmpty()?T.f("From {0}",from):from+ARROW+to;}
     private final Path directory;private boolean requested,started;
     private volatile List<Trip> trips;
 

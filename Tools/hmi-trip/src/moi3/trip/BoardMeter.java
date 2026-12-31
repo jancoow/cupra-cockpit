@@ -27,6 +27,11 @@ final class BoardMeter {
     private final double[] shown={Double.NaN,Double.NaN,Double.NaN},since=new double[MEMORIES];
     private final java.util.ArrayDeque<double[]> recent=new java.util.ArrayDeque<double[]>();private int resets;
 
+    /** Counted before the unit was switched off for a short stop; NaN when unknown. */
+    private double earlierKwh=Double.NaN,earlierLitres=Double.NaN;
+    static BoardMeter after(double kwh,double litres){BoardMeter m=new BoardMeter();m.earlierKwh=kwh;m.earlierLitres=litres;return m;}
+    private static double sum(double earlier,double now){return Double.isNaN(earlier)?now:Double.isNaN(now)?earlier:earlier+now;}
+
     void add(Reading r){energy.add(r.km,r.kwh);petrol.add(r.km,r.litres);}
     /** drivenKm: distance of this trip by the speed, NaN when unknown. at in milliseconds. */
     void add(Reading r,double drivenKm,long at) {
@@ -52,8 +57,8 @@ final class BoardMeter {
     /** Start of the time that averageKw covers. */
     long averageFrom(){return recent.isEmpty()?0:(long)recent.peekFirst()[0];}
     /** NaN until the car has supplied a memory. */
-    double kwh(){return energy.total();}
-    double litres(){return petrol.total();}
+    double kwh(){return sum(earlierKwh,energy.total());}
+    double litres(){return sum(earlierLitres,petrol.total());}
 
     /** Follows one memory at a time. A change to a much shorter memory, or a reset by the car or the driver, keeps what was counted. */
     private static final class Counter {

@@ -36,8 +36,15 @@ public final class ClimateControlTest {
         before=car.writes.size();control.recirculation();run();check(car.writes.size()==before+1&&car.writes.get(before).equals("round=on"),"recirculation writes once");
         car.listener.readback(ClimateControl.RECIRCULATION,"round",new ClimateControl.Reading(Double.NaN,Double.NaN,Double.NaN,Double.NaN,"on",null,null));
         check(control.state().recirculation.value==1&&!control.state().recirculation.pending,"recirculation after the car confirms");
+        check(control.state().driverAir==0,"air unknown");
+        car.listener.found(ClimateControl.LEFT_AIR,"al");car.listener.found(ClimateControl.ROW_AIR,"aw");run();
+        car.listener.readback(ClimateControl.LEFT_AIR,"al",air("heating",null));car.listener.readback(ClimateControl.ROW_AIR,"aw",air("cooling",null));
+        check(control.state().driverAir==ClimateControl.HEATING&&control.state().passengerAir==ClimateControl.COOLING,"own side first, else the row");
+        car.listener.readback(ClimateControl.LEFT_AIR,"al",air("off",null));check(control.state().driverAir==0,"neither");
+        car.listener.readback(ClimateControl.LEFT_AIR,"al",air("heating","KL15"));car.listener.readback(ClimateControl.ROW_AIR,"aw",air("unknown",null));check(control.state().driverAir==0,"restricted");
         System.out.println("ClimateControlTest: "+checks+" checks passed");
     }
+    private static ClimateControl.Reading air(String state,String restriction){return new ClimateControl.Reading(Double.NaN,Double.NaN,Double.NaN,Double.NaN,state,null,restriction);}
     private static void viewOnly()throws Exception {
         start(false,1);
         check(!control.state().writable,"view only with the file");check("21.0".equals(control.state().driverTemperature.text),"values are still shown");
@@ -104,9 +111,9 @@ public final class ClimateControlTest {
     private static void log()throws Exception {
         Path file=observations.resolve("observations-climate.tsv");Files.deleteIfExists(file);
         start(false,1);now+=4000;control.tick();List<String> lines=Files.readAllLines(file);
-        check(lines.size()==9&&lines.get(1).contains("\ttl\tfalse\t16.0\t29.5\t0.5\tcelsius\t"),"one line per control");
+        check(lines.size()==ClimateControl.SLOTS+1&&lines.get(1).contains("\ttl\tfalse\t16.0\t29.5\t0.5\tcelsius\t"),"one line per control");
         for(String line:lines)check(line.split("\t",-1).length==12,"column count");
-        now+=5000;control.tick();check(Files.readAllLines(file).size()==9,"once per start");
+        now+=5000;control.tick();check(Files.readAllLines(file).size()==ClimateControl.SLOTS+1,"once per start");
         Files.write(file,new byte[(int)ClimateControl.LOG_MAX_BYTES]);start(false,1);now+=4000;control.tick();check(Files.size(file)<2048,"size cap");
     }
     private static void start(boolean writable,int side)throws Exception {

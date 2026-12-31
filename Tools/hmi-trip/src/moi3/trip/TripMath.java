@@ -49,6 +49,12 @@ final class TripMath {
             if(a>0){usedKwh+=first;recoveredKwh-=second;}else{recoveredKwh-=first;usedKwh+=second;}
         }
     }
+    /** Everything counted so far, to go on after the unit was switched off for a short stop. The stop itself is no missing data. */
+    double[] totals(){return new double[]{elapsedMs,speedMs,powerMs,fuelMs,driveMs,distanceKm,usedKwh,recoveredKwh,fuelLitres,electricKm,petrolKm,peakKw,peakRecoveryKw};}
+    static TripMath of(double[] v) {
+        TripMath m=new TripMath();m.elapsedMs=(long)v[0];m.speedMs=(long)v[1];m.powerMs=(long)v[2];m.fuelMs=(long)v[3];m.driveMs=(long)v[4];
+        m.distanceKm=v[5];m.usedKwh=v[6];m.recoveredKwh=v[7];m.fuelLitres=v[8];m.electricKm=v[9];m.petrolKm=v[10];m.peakKw=v[11];m.peakRecoveryKw=v[12];return m;
+    }
     double netKwh(){return usedKwh-recoveredKwh;}
     /** Share of the trip with usable data, 0..1; NaN before the first step. */
     double coverage(long measuredMs){return elapsedMs==0?Double.NaN:(double)measuredMs/elapsedMs;}

@@ -26,6 +26,10 @@ final class Theme {
     /** Line of the frame and the faint one inside it. */
     int line,innerLine;
 
+    /** The air of the climate: warm or cold. */
+    int heating(){return petrol;}
+    int cooling(){return electric;}
+
     /** The accent hardly differs from text, so a chosen button is filled with it instead of underlined. */
     boolean filled;
 

@@ -32,8 +32,8 @@ public final class TripStoreTest {
         write(places.resolve("trip-2.tsv"),HEADER+row(0,"10","","","52.2","5.001","")+row(1000,"10","","","51","4",""));write(places.resolve("trip-2.properties"),"distance_km=99\nfrom=Hilversum\nto=Breda\n");
         write(places.resolve("trip-3.tsv"),HEADER+row(0,"10","","","52","5",""));write(places.resolve("trip-3.properties"),"distance_km=0.99\nfrom=Utrecht\nto=Utrecht\n");
         List<TripStore.Trip> two=towns.load();check(two.size()==2&&two.get(0).startedMs==2,"under a kilometre is hidden");
-        check(two.get(0).route().equals("Hilversum \u2192 Breda"),"both towns");check(two.get(1).from.isEmpty()&&two.get(1).to.equals("Hilversum")&&two.get(1).route().equals("? \u2192 Hilversum"),"town from a nearby trip "+two.get(1).route());
-        check(TripStore.route("Breda","Breda").equals("Breda")&&TripStore.route("Breda","").equals("Breda \u2192 ?"),"one town");
+        check(two.get(0).route().equals("Hilversum \u2192 Breda"),"both towns");check(two.get(1).from.isEmpty()&&two.get(1).to.equals("Hilversum")&&two.get(1).route().equals("To Hilversum"),"town from a nearby trip "+two.get(1).route());
+        check(TripStore.route("Breda","Breda").equals("Breda")&&TripStore.route("Breda","").equals("From Breda"),"one town");
         try{trip.points.clear();check(false,"immutable");}catch(UnsupportedOperationException expected){}
 
         StringBuilder text=new StringBuilder(HEADER);

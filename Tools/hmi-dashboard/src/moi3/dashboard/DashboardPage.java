@@ -168,14 +168,14 @@ class DashboardPage implements Page {
     }
 
     public void draw(Painter p,Readings r){
-        follow();
+        follow();vacant=r.has("belt.passenger")&&r.get("belt.passenger")==0;
         Style.background(p);
         if(wide()){
             if(Look.now.round){Style.card(p,4,4,122,692);Style.card(p,1434,4,122,692);}else if(!Look.now.bare){p.rect(0,0,130,Painter.HEIGHT,Theme.now.panel);p.rect(1430,0,130,Painter.HEIGHT,Theme.now.panel);}noMap(p);
             ModeControl.State modes=modes();int open=panel(modes);ClimateControl.State climate=fixed==null?ClimateControl.snapshot():fixed;
-            side(p,0,climate.driverTemperature,climate.driverSeat,climate.writable);switches(p,climate);size(p);
+            side(p,0,climate);switches(p,climate);size(p);
             if(open==NONE){
-                side(p,PASSENGER,climate.passengerTemperature,climate.passengerSeat,climate.writable);
+                side(p,PASSENGER,climate);
                 largeMode(p,PROFILE,T.t("PROFILE"),modes.profile,!modes.hybrid.options.isEmpty());largeMode(p,HYBRID,T.t("DRIVE"),modes.hybrid,!modes.profile.options.isEmpty());
             }else{
                 ModeControl.Group group=group(modes,open);int count=Math.min(MAX_OPTIONS,group.options.size());
@@ -525,7 +525,7 @@ class DashboardPage implements Page {
     }
 
     private void climate(Painter p,ClimateControl.State s){
-        side(p,0,s.driverTemperature,s.driverSeat,s.writable);side(p,PASSENGER,s.passengerTemperature,s.passengerSeat,s.writable);switches(p,s);
+        side(p,0,s);side(p,PASSENGER,s);switches(p,s);
     }
     private void switches(Painter p,ClimateControl.State s){
         toggle(p,AIR,"AC",s.ac,s.writable,1);toggle(p,AUTO,"AUTO",s.auto,s.writable,1);toggle(p,OFF_BUTTON,T.t("OFF"),s.power,s.writable,0);recirculation(p,s.recirculation,s.writable);
@@ -539,14 +539,19 @@ class DashboardPage implements Page {
         p.line(new float[]{x-5,y-6,x+4,y-6,x+7,y-3,x+7,y,x+4,y+3,x-4,y+3},2.2f,ink);p.line(new float[]{x-1,y-1,x-5,y+3,x-1,y+7},2.2f,ink);
         if(!full(control,on))mark(p,c,false,on);
     }
-    private void side(Painter p,int first,ClimateControl.Control t,ClimateControl.Control seat,boolean writable){
+    /** Nobody has fastened the belt of the passenger seat. A tap still works; the car decides. */
+    private boolean vacant;
+    /** All grey while the climate is off; otherwise the temperature has the colour of what the car does: heating or cooling. */
+    private void side(Painter p,int first,ClimateControl.State s){
+        boolean passenger=first!=0,off=s.power.value==0;ClimateControl.Control t=passenger?s.passengerTemperature:s.driverTemperature,seat=passenger?s.passengerSeat:s.driverSeat;
+        int air=passenger?s.passengerAir:s.driverAir;boolean writable=s.writable&&!off,empty=passenger&&vacant&&seat.level<1&&!seat.pending;
         for(int part=MINUS;part<=PLUS;part+=PLUS-MINUS){
             int ink=cell(p,first+part,t,writable,false);float[] c=cells()[first+part];float x=c[0]+c[2]/2,y=c[1]+c[3]/2;
             float half=wide()?12:10;p.rect(x-half,y-2,2*half,4,ink);if(part==PLUS)p.rect(x-2,y-half,4,2*half,ink);
         }
         float[] c=cells()[first+DEGREES];float cut=Style.CUT;if(Look.now.slanted)p.rect(c[0],c[1],c[2],c[3],Theme.now.well);if(Look.now.slanted&&!wide())p.quad(c[0],c[1],c[0]+cut,c[1],c[0],c[1]+cut,c[0],c[1]+cut,Theme.now.panel);
-        if(!t.available)caps(p,NONE_TEXT,c[0]+c[2]/2,c[1]+c[3]/2,28,Theme.now.muted);else caps(p,t.text+(t.unit.length()>0?"°":""),c[0]+c[2]/2,c[1]+c[3]/2,wide()?28:29,t.pending?Theme.now.pending:Theme.now.text);
-        seat(p,first+SEAT,seat,writable,first!=0);
+        if(!t.available)caps(p,NONE_TEXT,c[0]+c[2]/2,c[1]+c[3]/2,28,Theme.now.muted);else caps(p,t.text+(t.unit.length()>0?"°":""),c[0]+c[2]/2,c[1]+c[3]/2,wide()?28:29,t.pending?Theme.now.pending:off?Theme.now.dim:air==ClimateControl.HEATING?Theme.now.heating():air==ClimateControl.COOLING?Theme.now.cooling():Theme.now.text);
+        seat(p,first+SEAT,seat,s.writable&&!empty&&(!off||seat.level>0),passenger,empty);
     }
     /** Arrows apart for a larger picture, towards each other for the normal page. */
     private void size(Painter p){
@@ -578,7 +583,7 @@ class DashboardPage implements Page {
         if(!full(control,on))mark(p,c,false,on);
     }
     /** Seat facing the centre of the car, with one bar per heating level below it. */
-    private void seat(Painter p,int i,ClimateControl.Control control,boolean writable,boolean mirrored){
+    private void seat(Painter p,int i,ClimateControl.Control control,boolean writable,boolean mirrored,boolean empty){
         int ink=cell(p,i,control,writable,false);float[] c=cells()[i];float side=mirrored?-1:1,centre=c[0]+c[2]/2,y=c[1]+5;
         float k=1.3f; // Everything below is measured from the top middle of the symbol.
         // Side view: headrest, backrest and cushion; the heat waves stand above the cushion.
@@ -589,7 +594,7 @@ class DashboardPage implements Page {
         for(int n=0;n<3;n++){float x=centre+(1+n*7)*k*side,t=y+10*k;p.line(new float[]{x,t,x+2.5f*k,t+4*k,x,t+8.5f*k,x-2.5f*k,t+13*k,x,t+17*k},2.2f*k,heat);}
         int levels=control.levels;
         // No bars: those would mean that the heating is off.
-        if(levels<1||!control.available){p.rect(centre-8,c[1]+74,16,3,Theme.now.muted);return;}
+        if(empty||levels<1||!control.available){p.rect(centre-8,c[1]+74,16,3,Theme.now.muted);return;}
         if(Look.now.bare&&control.level<1)return;
         float edge=c[2]>90?14:9,gap=5,width=(c[2]-2*edge-gap*(levels-1))/levels;
         for(int n=0;n<levels;n++)p.rect(c[0]+edge+n*(width+gap),c[1]+72,width,8,n<control.level?control.available?Theme.now.accent:Theme.now.dim:Theme.now.seatOff);

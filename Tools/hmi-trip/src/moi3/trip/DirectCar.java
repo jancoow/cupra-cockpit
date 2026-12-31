@@ -103,6 +103,7 @@ public final class DirectCar {
             mid=v;put("braking",ok?v.driverIsBraking?1:0:Double.NaN,String.valueOf(v.driverIsBraking));
             put("volt.12",ok?range(v.batteryVoltage,1,20):Double.NaN,String.valueOf(v.batteryVoltage));
             put("gearbox.c",ok?range(v.gearboxOilTemperature,-50,179):Double.NaN,String.valueOf(v.gearboxOilTemperature));
+            put("belt.passenger",!ok?Double.NaN:v.beltBuckleFrontCoDriver==DSICarVehicleStates.BELTBUCKLESTATE_CLOSED?1:v.beltBuckleFrontCoDriver==DSICarVehicleStates.BELTBUCKLESTATE_NOT_CLOSED?0:Double.NaN,String.valueOf(v.beltBuckleFrontCoDriver));
             put("gear",ok?range(v.currentGear,1,10):Double.NaN,String.valueOf(v.currentGear));
         }
     };

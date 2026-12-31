@@ -42,8 +42,8 @@ public final class LiveConsumption {
         new Request("drivingstatistic","currentAveragePrimaryEngineConsumptionIndication",500,petrol,null),
         new Request("propulsion","primaryEngineOilTemperatureIndication",2000,oil,"oil.c"),
         new Request("propulsion","primaryEngineCoolantTemperatureIndication",2000,coolant,"coolant.c"),
-        // Where the status bar of the car gets it. The board computer of the cluster never sent it in the tested car.
-        new Request("Temperature","temperatures","outsideTemperatureFilteredCelsius",10000,outside,"outside.c")};
+        // Where the status bar of the car gets it: the value in the unit of the driver, or else the one in Celsius. The board computer of the cluster never sent it in the tested car.
+        new Request("Temperature","temperatures","outsideTemperatureFilteredUserUnit",10000,outside,"outside.c")};
     private LiveConsumption(){}
     private static long now(){return System.nanoTime()/1000000;}
 
@@ -65,6 +65,11 @@ public final class LiveConsumption {
         Object reason=row.get("restrictionReason");if("init".equals(reason)||"error".equals(reason)||Boolean.TRUE.equals(row.get("isValueInvalid")))return Double.NaN;
         if(!(raw instanceof Number)||state!=null&&state!=undefined&&!state.toString().isEmpty()&&!"normal".equals(state.toString()))return Double.NaN;
         double value=((Number)raw).doubleValue();return Double.isInfinite(value)?Double.NaN:value;
+    }
+    /** An outside temperature that can be shown. */
+    static boolean outside(Map<String,Object> row) {
+        Object type=row.get("type");
+        return ("outsideTemperatureFilteredUserUnit".equals(type)||"outsideTemperatureFilteredCelsius".equals(type))&&!Double.isNaN(celsius(number(row,RsiHelper.UNDEFINED),unit(row)));
     }
     static String unit(Map<String,Object> row){for(Map.Entry<String,Object> e:row.entrySet())if(e.getKey().startsWith("unit")&&e.getValue() instanceof String)return (String)e.getValue();return "";}
     /** 192 is what this car sends while it has no reading. */
@@ -103,11 +108,25 @@ public final class LiveConsumption {
         }
         private void accept(RsiResource rows) {
             if(rows==null)return;
-            for(Map<String,Object> row:rows)if(name.equals(row.get(typed?"type":"name"))) {
-                double value=number(row,RsiHelper.UNDEFINED);String unit=unit(row);
-                target.observe(value,unit,now());tries=0;
-                if(key!=null)DirectCar.put(key,celsius(value,unit),value+" "+unit);
-            }
+            if(typed){for(Map<String,Object> row:rows)element(row,true);return;}
+            for(Map<String,Object> row:rows)if(name.equals(row.get("name")))take(row);
+        }
+        /** A list may hold only the ids; then every value is read on its own, as the status bar does. */
+        private void element(Map<String,Object> row,boolean follow) {
+            Object id=row.get("id");said(row);
+            if(outside(row)){take(row);return;}
+            if(!follow||row.get("type") instanceof String||!(id instanceof String)||api==null)return;
+            final int mine=generation;
+            try{api.readElement(service,resource,(String)id,params().create()).thenAccept(one->{if(mine==generation&&one!=null)element(one,false);})
+                .onError(error->DirectCar.put("live."+name,Double.NaN,"element error "+error));}
+            catch(Exception|LinkageError error){DirectCar.put("live."+name,Double.NaN,"element error "+error);}
+        }
+        /** For the check file: what the service really sends. */
+        private void said(Map<String,Object> row){String text=String.valueOf(new java.util.TreeMap<String,Object>(row));DirectCar.put("live."+service+"."+row.get("type"),Double.NaN,text.length()>300?text.substring(0,300):text);}
+        private void take(Map<String,Object> row) {
+            double value=number(row,RsiHelper.UNDEFINED);String unit=unit(row);
+            target.observe(value,unit,now());tries=0;
+            if(key!=null)DirectCar.put(key,celsius(value,unit),value+" "+unit);
         }
     }
 }

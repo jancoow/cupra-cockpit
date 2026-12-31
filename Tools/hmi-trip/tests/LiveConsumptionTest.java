@@ -18,6 +18,9 @@ public final class LiveConsumptionTest {
         Map<String,Object> air=new HashMap<String,Object>();air.put("type","outsideTemperatureFilteredCelsius");air.put("curentValue",-3.5);air.put("unit","C");
         near(-3.5,LiveConsumption.celsius(LiveConsumption.number(air,undefined),LiveConsumption.unit(air)));air.put("restrictionReason","init");yes("outside not known yet",none(LiveConsumption.number(air,undefined)));
         air.remove("restrictionReason");air.put("isValueInvalid",true);yes("outside invalid",none(LiveConsumption.number(air,undefined)));
+        Map<String,Object> user=new HashMap<String,Object>();user.put("type","outsideTemperatureFilteredUserUnit");user.put("unit","F");user.put("curentValue",50);
+        yes("in the unit of the driver",LiveConsumption.outside(user));near(10,LiveConsumption.celsius(LiveConsumption.number(user,undefined),LiveConsumption.unit(user)));
+        user.put("type","insideTemperature");yes("another temperature",!LiveConsumption.outside(user));yes("only an id",!LiveConsumption.outside(Collections.<String,Object>singletonMap("id","x")));
         System.out.println("LiveConsumptionTest passed");
     }
     private static boolean none(double value){return Double.isNaN(value);}
