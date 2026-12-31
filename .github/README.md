@@ -1,10 +1,11 @@
 # Cupra Cockpit
 
-**An unofficial add-on for [HMI+](https://github.com/jilleb/lg-moi3-hmi-plus).** It adds a full-screen driving page to the infotainment
-screen of your car: live power, trips in real kWh and litres, climate, and Android Auto in the middle of it.
+**Shows what your car is really doing, in a Cupra-style dashboard.**
 
-I made it because I wanted my Formentor to show what it is really doing. It runs on the car's own screen, without a phone app or an OBD
-adapter.
+Live power, trips in real kWh and litres, climate and Android Auto, together on one full screen. It runs on the car's own display, without
+a phone app or an OBD adapter.
+
+Cupra Cockpit is an unofficial add-on for [HMI+](https://github.com/jilleb/lg-moi3-hmi-plus).
 
 ![Accelerating, cruising and recovering](../images/dashboard/driving.gif)
 
