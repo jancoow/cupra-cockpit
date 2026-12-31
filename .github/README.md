@@ -31,6 +31,7 @@ Cupra Cockpit runs as its own app next to everything your car already has. **The
 - Speed, gear, engine speed, pedals and G-force
 - Live electric power in kW, as the car reports it: blue when you use it, green when you recover it
 - Climate, seat heating, recirculation, driving profile and E-mode or hybrid, each with one tap
+- Each temperature shows whether that side is being heated or cooled
 - Power used by the heating and air conditioning
 
 ### Side views
@@ -55,7 +56,7 @@ Swipe the left or right side for another subject. The page remembers your choice
 - kWh and litres of every trip, from the car's own trip computer
 - What a trip costs, with your own prices for electricity and petrol. This is an estimate, without charging losses
 - Graphs, and the route on a map, coloured by electric and petrol or by another reading
-- Start and end town. Trips under one kilometre are not listed
+- Start and end town. A stop of less than ten minutes belongs to the same trip, and trips under one kilometre are not listed
 - Automatic copies on a USB stick, if you want them
 
 ![Trip graph](../images/dashboard/trips-graph.png)
@@ -63,7 +64,7 @@ Swipe the left or right side for another subject. The page remembers your choice
 
 ### When you switch off
 - A summary of the trip: distance, time, average speed, kWh, litres and cost
-- When the car will be charged, and a button to charge now instead
+- When the car will be charged, and buttons to charge now or on the timer when the car offers that
 
 ![Trip summary](../images/dashboard/goodbye.png)
 
@@ -110,7 +111,8 @@ engine off, disconnect your phone and keep the infotainment on until it is done.
 4. Choose **Install**, wait until the unit restarts, and give it two minutes.
 5. Open **Cockpit** in the main menu.
 
-**Copies of your trips:** make a folder `HMI+ Trips` in the root of the stick, if you want them.
+**Copies of your trips:** make a folder `HMI+ Trips` in the root of the stick, if you want them. Small log files for finding problems are
+copied along with them. Without that folder everything stays in the car, and nothing is sent over the internet.
 
 ## Update
 
