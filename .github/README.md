@@ -81,32 +81,40 @@ Not every car sends every value. A missing value is hidden or shown as `-`.
 
 ## Install
 
-You install HMI+ first, and then add two files.
+There are two downloads on the [releases page](https://github.com/jancoow/cupra-cockpit/releases):
 
-**You need**
-- A SEAT or CUPRA that HMI+ supports. **Not for Volkswagen, Škoda or Audi.**
-- **HMI+ v1.3**, installed and working. Follow the [HMI+ instructions](https://github.com/jilleb/lg-moi3-hmi-plus#installation), and use it
-  for a day before you add anything.
-- The USB stick with the complete HMI+ v1.3 package on it.
+| Download | For whom |
+| --- | --- |
+| **`cupra-cockpit-complete-usb.zip`** | You do not have HMI+ yet, or want everything on one stick. HMI+ v1.3 and Cupra Cockpit together |
+| **`cupra-cockpit-addon.zip`** | You already have HMI+ v1.3. Only the two files of Cupra Cockpit |
 
-**Steps**
-1. Download `cupra-cockpit-beta.zip` from [Releases](https://github.com/jancoow/cupra-cockpit/releases). The release notes say which HMI+ version it is built for.
-2. Extract it to the root of the HMI+ stick and let it merge with the folder `HMI+`. You should now have:
+For a SEAT or CUPRA that [HMI+ supports](https://github.com/jilleb/lg-moi3-hmi-plus#readme). **Not for Volkswagen, Škoda or Audi.** Park with the
+engine off, disconnect your phone and keep the infotainment on until it is done.
 
-   ```
-   HMI+/modules/dashboard.jar
-   HMI+/modules/trip-log.jar
-   ```
+### Complete USB package
 
-3. Optional: make a folder `HMI+ Trips` in the root of the stick to get copies of your trips.
-4. Park with the engine off, disconnect your phone and insert the stick.
-5. Open **System settings > HMI+ > Updates & information > Check USB update**. It should say that `dashboard` and `trip-log` are added.
-6. Choose **Install**, wait until the unit restarts, and give it two minutes.
-7. Open **Cockpit** in the main menu.
+1. Extract the zip to the root of an empty **FAT32** USB stick. `Data`, `Meta`, `fix_hw_partnumber.sh` and `HMI+` should sit side by side.
+2. Insert the stick, hold **MENU** and select **Software update/versions**. Follow the prompts. If you already have HMI+, use step 3 of the
+   add-on below instead.
+3. Leave the stick in until the installation is finished. `HMI+/result.txt` on the stick says whether it worked.
+4. Let the infotainment restart once, or restart it yourself, and give it two minutes.
+5. Open **Cockpit** in the main menu.
+
+### Add-on only
+
+1. Take the stick with the complete HMI+ v1.3 package.
+2. Extract the zip to its root and let it merge with the folder `HMI+`. You should now have `HMI+/modules/dashboard.jar` and
+   `HMI+/modules/trip-log.jar`.
+3. Insert the stick and open **System settings > HMI+ > Updates & information > Check USB update**. It should say that `dashboard` and
+   `trip-log` are added.
+4. Choose **Install**, wait until the unit restarts, and give it two minutes.
+5. Open **Cockpit** in the main menu.
+
+**Copies of your trips:** make a folder `HMI+ Trips` in the root of the stick, if you want them.
 
 ## Update
 
-- **New Cupra Cockpit:** replace the two files on the stick and repeat steps 4 to 6.
+- **New Cupra Cockpit:** put the new add-on on your stick and follow the steps for the add-on.
 - **New HMI+:** first check here whether there is a Cupra Cockpit for that version. HMI+ keeps the add-on when it updates, and stops before
   it changes the car if it finds that the add-on does not fit.
 
