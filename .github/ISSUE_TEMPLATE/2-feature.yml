@@ -1,0 +1,56 @@
+name: Feature request
+description: An idea for Cupra Cockpit.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: When would you use it?
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Car model
+      options:
+        - Cupra Formentor
+        - Cupra Leon
+        - Cupra Born
+        - Cupra Ateca
+        - Cupra Tavascan
+        - Cupra Terramar
+        - SEAT Leon
+        - SEAT Ateca
+        - SEAT Ibiza
+        - SEAT Arona
+        - SEAT Tarraco
+        - Other (write it under Engine)
+    validations:
+      required: true
+  - type: input
+    id: year
+    attributes:
+      label: Model year
+      placeholder: "2022"
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: Engine
+      placeholder: 1.4 e-Hybrid 245 hp
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Photo, sketch or example
+    validations:
+      required: false

@@ -13,7 +13,7 @@ Cupra Cockpit is an unofficial add-on for [HMI+](https://github.com/jilleb/lg-mo
 > **This is a beta and you use it at your own risk.** It changes the software of your car. I have tried it on one car: a Cupra Formentor
 > e-Hybrid with firmware H42.325.153 (1988). See [No responsibility](#no-responsibility).
 
-[How it fits in](#a-separate-app-not-a-replacement) · [Features](#features) · [Install](#install) · [Update](#update) · [Remove](#remove) · [Problems](#problems) · [Credits](#credits-and-licence)
+[How it fits in](#a-separate-app-not-a-replacement) · [Features](#features) · [Install](#install) · [Update](#update) · [Remove](#remove) · [Problems and ideas](#problems-and-ideas) · [Credits](#credits-and-licence)
 
 ## A separate app, not a replacement
 
@@ -116,17 +116,19 @@ You install HMI+ first, and then add two files.
 - **Everything:** follow the [HMI+ uninstall steps](https://github.com/jilleb/lg-moi3-hmi-plus#uninstalling), and install HMI+ again without
   the two files. Installing HMI+ over it is not enough, because HMI+ keeps add-ons.
 
-## Problems
+## Problems and ideas
 
-| What goes wrong | Where to go |
+| What | Where to go |
 | --- | --- |
-| Something in Cupra Cockpit: the driving page, the trips, the trip summary | [Report it here](https://github.com/jancoow/cupra-cockpit/issues) |
+| Something in Cupra Cockpit: the driving page, the trips, the trip summary | [Bug report](https://github.com/jancoow/cupra-cockpit/issues/new?template=1-bug.yml) |
+| An idea for Cupra Cockpit | [Feature request](https://github.com/jancoow/cupra-cockpit/issues/new?template=2-feature.yml) |
+| It works in your car, or not | [Tell others](https://github.com/jancoow/cupra-cockpit/issues/new?template=3-car.yml) |
 | HMI+ itself: installing it, its tiles, its settings, or anything that also happens **without** Cupra Cockpit | [The HMI+ repository](https://github.com/jilleb/lg-moi3-hmi-plus/issues) |
 
 Not sure? Remove Cupra Cockpit and try again. If the problem stays, it belongs with HMI+. Please do not ask the makers of HMI+ for help with
 this add-on: they did not make it.
 
-Mention your car, its firmware and your HMI+ version. **Do not post your trip files**, because they show where you drive.
+The forms ask for your car, year and versions. **Do not post your trip files**, because they show where you drive.
 
 ## No responsibility
 

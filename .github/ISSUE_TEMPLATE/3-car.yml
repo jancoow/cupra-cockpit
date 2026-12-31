@@ -1,0 +1,76 @@
+name: My car
+description: Tell others whether Cupra Cockpit works in your car.
+title: "[Car] "
+labels: ["compatibility"]
+body:
+  - type: dropdown
+    id: model
+    attributes:
+      label: Car model
+      options:
+        - Cupra Formentor
+        - Cupra Leon
+        - Cupra Born
+        - Cupra Ateca
+        - Cupra Tavascan
+        - Cupra Terramar
+        - SEAT Leon
+        - SEAT Ateca
+        - SEAT Ibiza
+        - SEAT Arona
+        - SEAT Tarraco
+        - Other (write it under Engine)
+    validations:
+      required: true
+  - type: input
+    id: year
+    attributes:
+      label: Model year
+      placeholder: "2022"
+    validations:
+      required: true
+  - type: input
+    id: engine
+    attributes:
+      label: Engine
+      placeholder: 1.4 e-Hybrid 245 hp
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware of the car
+      description: In the car under System settings, in the system or version information.
+      placeholder: H42.325.153 (1988)
+    validations:
+      required: true
+  - type: input
+    id: hmi
+    attributes:
+      label: HMI+ version
+      placeholder: "1.3"
+    validations:
+      required: true
+  - type: input
+    id: cockpit
+    attributes:
+      label: Cupra Cockpit version
+      placeholder: 0.1 beta
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Does it work?
+      options:
+        - Everything works
+        - Mostly, some things are missing
+        - It does not work
+    validations:
+      required: true
+  - type: textarea
+    id: missing
+    attributes:
+      label: What is missing or shows a dash?
+    validations:
+      required: false
