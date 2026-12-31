@@ -21,7 +21,7 @@ Cupra Cockpit runs as its own app next to everything your car already has. **The
 
 - You open it from the main menu, and **Close** takes you back to the normal Home screen
 - Navigation, radio, phone, climate, car settings and the HMI+ features stay where they are
-- The parking and reversing camera is meant to come first: Cockpit steps aside when the car wants to show it
+- Cockpit steps aside when the car shows the parking camera
 - It opens by itself when the car starts only if you turn that on in Settings
 - If Cockpit runs into an error, it is made to switch itself off and leave the rest running
 
@@ -103,9 +103,6 @@ You install HMI+ first, and then add two files.
 5. Open **System settings > HMI+ > Updates & information > Check USB update**. It should say that `dashboard` and `trip-log` are added.
 6. Choose **Install**, wait until the unit restarts, and give it two minutes.
 7. Open **Cockpit** in the main menu.
-
-**First check, while parked:** open Android Auto in Cockpit and select reverse. The camera must appear at once. If it does not, roll back
-and report it here.
 
 ## Update
 
