@@ -9,8 +9,6 @@ Cupra Cockpit is an unofficial add-on for [HMI+](https://github.com/jilleb/lg-mo
 
 ![Accelerating, cruising and recovering](../images/dashboard/driving.gif)
 
-*The pictures on this page are drawn on a computer with example values. The Android Auto screen in them is an example too.*
-
 > [!WARNING]
 > **This is a beta and you use it at your own risk.** It changes the software of your car. I have tried it on one car: a Cupra Formentor
 > e-Hybrid with firmware H42.325.153 (1988). See [No responsibility](#no-responsibility).
