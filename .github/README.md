@@ -77,14 +77,7 @@ Swipe the left or right side for another subject. The page remembers your choice
 
 ![Settings](../images/dashboard/settings.png)
 
-### What works so far
-
-| Seen working in the car | Only tested on a computer |
-| --- | --- |
-| The driving page, live kW, climate, driving modes, Android Auto, side views, trips with kWh and litres, looks and themes, menu buttons | Towns of a trip, the engine view, outside temperature, the next charge and Charge now |
-
-Not every car sends every value. A missing value is hidden or shown as `-`. Voltage, current and health of the high-voltage battery are
-not available on my car.
+Not every car sends every value. A missing value is hidden or shown as `-`.
 
 ## Install
 
