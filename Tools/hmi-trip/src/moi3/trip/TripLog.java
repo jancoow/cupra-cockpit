@@ -14,7 +14,7 @@ final class TripLog {
     static final double MOVING_KMH=1,START_KM=2;
     static final String HEADER="t_ms\tspeed_kmh\tpower_kw\tfuel_lph\tsoc_pct\tbattery_kwh\tfuel_l\tvolt_12\tlat\tlon\telec_raw\telec_unit\tfuel_raw\tfuel_unit\tflow_engine\tflow_motor\tflow_ac\talt_elec\talt_elec_unit\talt_power\talt_power_unit\talt_engine_kw\talt_sport_kw\trpm\ttorque\tcomfort\tcomfort_unit\tavg_elec\tavg_elec_unit\tavg_fuel\tavg_fuel_unit\trecovered_raw\tthrottle_pct\tbrake_bar\ttorque_nm\tbraking\tcan\tlimit_kmh\tsigns\tgear\taccel_side_g\taccel_along_g\toil_c\tcoolant_c\tgearbox_c\tclimate_w\tlive_elec\tlive_elec_unit\tlive_fuel\tlive_fuel_unit\tused_kwh\tused_l\n";
     private final Path dir;private final StringBuilder pending=new StringBuilder();
-    private TripMath math;private BoardMeter board;private String from="",to="",town="";private volatile String name;private long started,lastMoving,lastFlush;private boolean failed;
+    private TripMath math;private BoardMeter board;private String from="",to="",town="";private volatile String name;private long started,lastMoving,lastMovingWall,lastFlush;private boolean failed;
 
     TripLog(Path dir){this.dir=dir;}
     boolean recording(){return math!=null;}
@@ -34,7 +34,7 @@ final class TripLog {
             if(!resume(sample.at,wallMs)){math=new TripMath();board=new BoardMeter();from=to="";started=sample.at;name="trip-"+wallMs;pending.append(HEADER);}
             lastFlush=sample.at;
         }
-        if(moving)lastMoving=sample.at;
+        if(moving){lastMoving=sample.at;lastMovingWall=wallMs;}
         math.add(sample);board.add(memories,math.speedMs>0?math.distanceKm:Double.NaN,sample.at);
         // A first position that comes late does not say where the trip began.
         if(!town.isEmpty()){if(from.isEmpty()&&!(math.distanceKm>START_KM))from=town;to=town;}
@@ -47,21 +47,23 @@ final class TripLog {
     /** Goes on with the last trip when that ended less than STOP_MS ago by the clock and was cut off, not completed. */
     private boolean resume(long at,long wallMs) {
         try {
-            long last=Long.MIN_VALUE;
+            // The clock can be wrong just after a start, so the name of a trip says little: the stop is counted from the end that was noted last.
+            long stopped=STOP_MS;String last=null;Properties p=null;
             try(DirectoryStream<Path> files=Files.newDirectoryStream(dir,"trip-*.properties")) {
-                for(Path file:files){String id=file.getFileName().toString();try{last=Math.max(last,Long.parseLong(id.substring(5,id.length()-11)));}catch(NumberFormatException other){}}
+                for(Path file:files)try(java.io.Reader in=Files.newBufferedReader(file,StandardCharsets.UTF_8)) {
+                    Properties one=new Properties();one.load(in);long ago=wallMs-Long.parseLong(one.getProperty("ended_ms","0"));
+                    if(ago>=0&&ago<stopped){stopped=ago;p=one;last=file.getFileName().toString().replace(".properties","");}
+                }catch(IOException|IllegalArgumentException other){}
             }
-            if(last==Long.MIN_VALUE)return false;
-            Path rows=dir.resolve("trip-"+last+".tsv");Properties p=new Properties();
-            try(java.io.Reader in=Files.newBufferedReader(dir.resolve("trip-"+last+".properties"),StandardCharsets.UTF_8)){p.load(in);}
-            long stopped=wallMs-last-Long.parseLong(p.getProperty("elapsed_ms","-1"));String[] saved=p.getProperty("resume","").split(",");
-            if(!"false".equals(p.getProperty("complete"))||stopped<0||stopped>=STOP_MS||saved.length!=15)return false;
+            if(last==null||!"false".equals(p.getProperty("complete")))return false;
+            Path rows=dir.resolve(last+".tsv");String[] saved=p.getProperty("resume","").split(",");
+            if(saved.length!=15)return false;
             try(java.io.BufferedReader in=Files.newBufferedReader(rows,StandardCharsets.UTF_8)){if(!HEADER.trim().equals(String.valueOf(in.readLine()).trim()))return false;}
             double[] v=new double[saved.length];for(int i=0;i<v.length;i++)v[i]=Double.parseDouble(saved[i]);
             // The power can go in the middle of a row.
             try(java.nio.channels.SeekableByteChannel end=Files.newByteChannel(rows)){java.nio.ByteBuffer one=java.nio.ByteBuffer.allocate(1);end.position(end.size()-1);end.read(one);if(one.get(0)!='\n')pending.append('\n');}
             math=TripMath.of(v);board=BoardMeter.after(v[13],v[14]);from=p.getProperty("from","").trim();to=p.getProperty("to","").trim();
-            started=at-(wallMs-last);name="trip-"+last;return true;
+            started=at-Long.parseLong(p.getProperty("elapsed_ms"))-stopped;lastMovingWall=wallMs;name=last;return true;
         }catch(IOException|RuntimeException none){pending.setLength(0);return false;}
     }
     void finish(){if(math==null)return;flush(true);math=null;TripFeed.publish(null,null,null);TripFeed.towns("","");name=null;pending.setLength(0);}
@@ -87,7 +89,7 @@ final class TripLog {
             +"\nfuel_l="+(!m.live(m.fuelMs)&&!Double.isNaN(petrol)?number(Math.max(0,petrol)):measured(m.fuelLitres,m.fuelMs))+"\nelectric_km="+measured(m.electricKm,m.driveMs)+"\npetrol_km="+measured(m.petrolKm,m.driveMs)
             +"\nsource="+(counted?"board_computer":"live")
             +"\npeak_kw="+number(m.peakKw)+"\npeak_recovery_kw="+number(m.peakRecoveryKw)
-            +"\ncoverage_speed="+number(m.coverage(m.speedMs))+"\ncoverage_power="+number(m.coverage(m.powerMs))+"\ncoverage_fuel="+number(m.coverage(m.fuelMs))+"\nfrom="+from+"\nto="+to+"\nresume="+saved()+"\n";
+            +"\ncoverage_speed="+number(m.coverage(m.speedMs))+"\ncoverage_power="+number(m.coverage(m.powerMs))+"\ncoverage_fuel="+number(m.coverage(m.fuelMs))+"\nfrom="+from+"\nto="+to+"\nended_ms="+lastMovingWall+"\nresume="+saved()+"\n";
     }
     /** Unrounded, for resume. */
     private String saved(){StringBuilder text=new StringBuilder();for(double v:math.totals())text.append(v).append(',');return text.append(board.kwh()).append(',').append(board.litres()).toString();}

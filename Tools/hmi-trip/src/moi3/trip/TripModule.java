@@ -9,6 +9,8 @@ import de.vw.mib.asl.clientapi.car.unit.CarUnitAPI.Enumerations.Unit;
 import de.vw.mib.asl.clientapi.car.unit.UnitBasedDouble;
 import de.vw.mib.asl.clientapi.navigation.baseservice.CarPosition;
 import de.vw.mib.asl.clientapi.navigation.baseservice.NavigationBaseServiceAPI;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.Map;
 import java.util.concurrent.*;
@@ -90,9 +92,24 @@ public final class TripModule {
         lastExport=now;final String skip=speed>=TripLog.MOVING_KMH?log.current():null;
         copier.execute(()->{
             try {
+                check(now);
                 export.run(skip);
             }finally{exporting.set(false);}
         });
+    }
+    private static final long CHECK_MS=120000,CHECK_BYTES=65536;private static long firstCheck=-1;private static Boolean noted;
+    /** What the sources of the outside temperature and the belt really send: two minutes after the start, and when the temperature comes or goes. */
+    private static void check(long now) {
+        if(firstCheck<0)firstCheck=now;
+        boolean known=!Double.isNaN(DirectCar.get("outside.c"));
+        if(now-firstCheck<CHECK_MS||noted!=null&&noted==known)return;
+        noted=known;StringBuilder text=new StringBuilder();
+        for(Map.Entry<String,String> one:DirectCar.said().entrySet())if(one.getKey().matches("live\\..*|outside\\..*|belt\\..*|soc\\.pct"))text.append(System.currentTimeMillis()).append('\t').append(one.getKey()).append('\t').append(clean(one.getValue())).append('\n');
+        try {
+            Path folder=DIR.resolveSibling("moi3-hmi-observations"),file=folder.resolve("observations-check.tsv");Files.createDirectories(folder);
+            boolean append=Files.exists(file)&&Files.size(file)<CHECK_BYTES;
+            Files.write(file,text.toString().getBytes(StandardCharsets.UTF_8),StandardOpenOption.CREATE,StandardOpenOption.WRITE,append?StandardOpenOption.APPEND:StandardOpenOption.TRUNCATE_EXISTING);
+        }catch(IOException|RuntimeException error){System.err.println("[TRIP LOG] check file: "+error);}
     }
     private static double rpm(Map<String,String> feed){try{return Double.parseDouble(either(feed,"rpm","rpm"));}catch(NumberFormatException absent){return Double.NaN;}}
     private static void connect() {

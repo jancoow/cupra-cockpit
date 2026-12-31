@@ -21,6 +21,10 @@ public final class TripResumeTest {
             yes("only one header and the cut row",torn==1&&rows.stream().filter(r->r.startsWith("t_ms")).count()==1);near(13*MINUTE,last);
             drive(dir,1,WALL+13*MINUTE+10*MINUTE,"Tilburg");yes("ten minutes is another trip",count(dir)==2);
             drive(dir,1,WALL-5*MINUTE,"");yes("a clock that runs behind",count(dir)==3);
+            // The first trip after a start can have a name that is an hour ahead; the clock is right again before it ends.
+            long real=WALL+300*MINUTE;TripLog log=new TripLog(dir);
+            for(long t=0;t<=2*MINUTE;t+=1000)log.sample(new TripMath.Sample(1+t,50,10,Double.NaN),String.join("\t",Collections.nCopies(10,"")),real+t+(t<MINUTE?60*MINUTE:0));
+            drive(dir,1,real+7*MINUTE,"");yes("a name from a wrong clock",count(dir)==4);near(9*MINUTE,number(props(dir,"trip-"+(real+60*MINUTE)),"elapsed_ms"));
         }finally{try(java.util.stream.Stream<Path> all=Files.walk(dir)){for(Path x:(Iterable<Path>)all.sorted(Comparator.reverseOrder())::iterator)Files.delete(x);}}
         BoardMeter meter=BoardMeter.after(2,Double.NaN);near(2,meter.kwh());yes("petrol unknown",Double.isNaN(meter.litres()));
         meter.add(new BoardMeter.Reading().memory(0,10,20,5));meter.add(new BoardMeter.Reading().memory(0,20,20,5));near(4,meter.kwh());near(.5,meter.litres());
