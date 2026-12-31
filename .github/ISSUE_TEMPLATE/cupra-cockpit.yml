@@ -1,0 +1,31 @@
+name: Problem with Cupra Cockpit
+description: Only for the add-on. Problems with HMI+ itself belong in the HMI+ repository.
+body:
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Before you post
+      options:
+        - label: The problem does not happen without Cupra Cockpit.
+          required: true
+        - label: I did not attach trip files or pictures that show where I drive.
+          required: true
+  - type: input
+    id: car
+    attributes:
+      label: Car, year and firmware
+      placeholder: Cupra Formentor e-Hybrid, 2022, H42.325.153
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Version of Cupra Cockpit and of HMI+
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
